@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification API Test</title>
+    <style>
+        body { font-family: system-ui, sans-serif; text-align: center; padding: 50px; background: #f4f4f9; }
+        button { padding: 12px 24px; font-size: 16px; font-weight: bold; cursor: pointer; margin: 10px; border: none; border-radius: 5px; background: #007bff; color: white; }
+        button:hover { background: #0056b3; }
+        #status { margin-top: 20px; font-weight: bold; color: #555; }
+    </style>
+</head>
+<body>
+
+    <h1>Chrome Notification API Test</h1>
+    <p>Test Chrome's built-in local and background notification system.</p>
+    
+    <button onclick="requestPermission()">1. Request Permission</button>
+    <button onclick="showLocalNotification()">2. Test Local Notification</button>
+    <button onclick="showBackgroundNotification()">3. Test Persistent Notification</button>
+
+    <div id="status">Permission Status: Unknown</div>
+
+    <script>
+        const statusDiv = document.getElementById('status');
+
+        function updateStatus() {
+            statusDiv.innerText = `Permission Status: ${Notification.permission}`;
+        }
+        updateStatus();
+
+        // 1. Request Permission
+        async function requestPermission() {
+            const permission = await Notification.requestPermission();
+            updateStatus();
+            if (permission === 'granted') {
+                registerServiceWorker();
+            }
+        }
+
+        // 2. Local Notification (Works when the tab is open)
+        function showLocalNotification() {
+            if (Notification.permission === 'granted') {
+                new Notification("Local Alert!", {
+                    body: "This is a basic foreground notification.",
+                    icon: "https://via.placeholder.com/150"
+                });
+            } else {
+                alert("Please grant notification permission first!");
+            }
+        }
+
+        // 3. Persistent Background Notification (Uses the Service Worker)
+        async function showBackgroundNotification() {
+            if (Notification.permission === 'granted') {
+                try {
+                    const reg = await navigator.serviceWorker.ready;
+                    reg.showNotification("Background Alert!", {
+                        body: "This works via Service Worker (even if you switch tabs!).",
+                        icon: "https://via.placeholder.com/150",
+                        tag: "test-notification" 
+                    });
+                } catch (err) {
+                    console.error("Service Worker is not ready:", err);
+                    alert("Service Worker is not ready or failed to register.");
+                }
+            } else {
+                alert("Please grant notification permission first!");
+            }
+        }
+
+        // Register the external service worker file
+        async function registerServiceWorker() {
+            if ('serviceWorker' in navigator) {
+                try {
+                    await navigator.serviceWorker.register('sw.js');
+                    console.log("Service Worker registered successfully!");
+                } catch (err) {
+                    console.error("Service Worker registration failed:", err);
+                }
+            }
+        }
+
+        // Auto-register service worker if permission has already been granted
+        if (Notification.permission === 'granted') {
+            registerServiceWorker();
+        }
+    </script>
+</body>
+</html>
